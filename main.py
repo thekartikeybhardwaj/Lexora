@@ -9,6 +9,7 @@ Endpoints:
   GET    /api/citations/{citation_id}      click-to-read corpus passage (API-prefixed alias)
   POST   /api/reminders                    create reminder (201; rejects CLOSED cases)
   GET    /api/reminders                    list (?file_hash=&status=)
+  POST   /api/reminders/sync               Android app sends its email/SMS reminder plan
   POST   /api/reminders/{id}/test-send     immediate delivery (demo)
   DELETE /api/reminders/{id}               cancel
   GET    /api/health                       service health check
@@ -45,6 +46,7 @@ from reminder_service import (
     process_due_reminders,
     send_instant_confirmation,
     send_reminder_now,
+    sync_app_plan,
 )
 from vector_search import RetrievedLegalChunk, VectorSearchError, fetch_citation_by_id, search_legal_corpus
 
@@ -262,6 +264,44 @@ async def list_reminders_endpoint(
 ) -> list[dict[str, Any]]:
     try:
         return await run_in_threadpool(list_reminders, file_hash, status)
+    except ReminderValidationError as exc:
+        raise _http_error(exc) from exc
+
+
+# --- Reminder plan from the Android app (email + SMS) ----------------------- #
+
+
+class AppReminder(BaseModel):
+    hearingId: str
+    caseId: str
+    caseTitle: str = ""
+    caseType: str = ""
+    court: str = ""
+    hearingAt: str  # ISO local date-time, e.g. 2026-12-04T10:30
+    remindAt: str   # ISO local date-time
+
+
+class AppReminderPlan(BaseModel):
+    deviceId: str
+    email: str | None = None   # null = no email
+    phone: str | None = None   # null = no SMS
+    timeZone: str = "Asia/Kolkata"
+    hideDetails: bool = False
+    reminders: list[AppReminder] = []
+
+
+@app.post("/api/reminders/sync")
+async def sync_reminders_endpoint(body: AppReminderPlan) -> dict[str, int]:
+    try:
+        return await run_in_threadpool(
+            lambda: sync_app_plan(
+                device_id=body.deviceId,
+                email=body.email,
+                mobile=body.phone,
+                reminders=[r.model_dump() for r in body.reminders],
+                hide_details=body.hideDetails,
+            )
+        )
     except ReminderValidationError as exc:
         raise _http_error(exc) from exc
 
