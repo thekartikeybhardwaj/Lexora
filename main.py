@@ -10,6 +10,7 @@ Endpoints:
   POST   /api/reminders                    create reminder (201; rejects CLOSED cases)
   GET    /api/reminders                    list (?file_hash=&status=)
   POST   /api/reminders/sync               Android app sends its email/SMS reminder plan
+  GET    /api/reminders/sweep              send due reminders now (for a cron pinger)
   POST   /api/reminders/{id}/test-send     immediate delivery (demo)
   DELETE /api/reminders/{id}               cancel
   GET    /api/health                       service health check
@@ -291,9 +292,11 @@ class AppReminderPlan(BaseModel):
 
 
 @app.post("/api/reminders/sync")
-async def sync_reminders_endpoint(body: AppReminderPlan) -> dict[str, int]:
+async def sync_reminders_endpoint(
+    body: AppReminderPlan, background_tasks: BackgroundTasks
+) -> dict[str, int]:
     try:
-        return await run_in_threadpool(
+        result = await run_in_threadpool(
             lambda: sync_app_plan(
                 device_id=body.deviceId,
                 email=body.email,
@@ -304,6 +307,16 @@ async def sync_reminders_endpoint(body: AppReminderPlan) -> dict[str, int]:
         )
     except ReminderValidationError as exc:
         raise _http_error(exc) from exc
+    # Send anything already due right now (the free server may be asleep during the hourly sweep)
+    background_tasks.add_task(process_due_reminders)
+    return result
+
+
+@app.api_route("/api/reminders/sweep", methods=["GET", "POST"])
+async def sweep_reminders_endpoint() -> dict[str, int]:
+    """Send every reminder that is due now. A free cron service can call this every 10 minutes."""
+    count = await run_in_threadpool(process_due_reminders)
+    return {"processed": count}
 
 
 @app.post("/api/reminders/{reminder_id}/test-send")
