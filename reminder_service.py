@@ -506,8 +506,15 @@ def _compose(rec: dict[str, Any], kind: str) -> dict[str, str]:
 # --------------------------------------------------------------------------- #
 
 
+def _brevo_configured() -> bool:
+    """HTTPS email API (works on hosts that block SMTP ports, e.g. Render free tier)."""
+    return bool(os.getenv("BREVO_API_KEY") and (os.getenv("EMAIL_FROM") or os.getenv("SMTP_FROM")))
+
+
 def _email_configured() -> bool:
-    return bool(os.getenv("SMTP_HOST") and (os.getenv("SMTP_FROM") or os.getenv("SMTP_USER")))
+    return _brevo_configured() or bool(
+        os.getenv("SMTP_HOST") and (os.getenv("SMTP_FROM") or os.getenv("SMTP_USER"))
+    )
 
 
 def _sms_mode() -> str | None:
@@ -518,7 +525,33 @@ def _sms_mode() -> str | None:
     return None
 
 
+def _send_email_brevo(to: str, msg_parts: dict[str, str]) -> None:
+    from email.utils import parseaddr
+
+    name, address = parseaddr(os.getenv("EMAIL_FROM") or os.getenv("SMTP_FROM") or "")
+    payload = {
+        "sender": {"email": address, "name": name or "Lexora"},
+        "to": [{"email": to}],
+        "subject": msg_parts["subject"],
+        "htmlContent": msg_parts["html"],
+        "textContent": msg_parts["text"],
+    }
+    _http_post(
+        "https://api.brevo.com/v3/smtp/email",
+        json.dumps(payload).encode("utf-8"),
+        {
+            "api-key": os.environ["BREVO_API_KEY"].strip(),
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Lexora/2.0",
+        },
+    )
+
+
 def _send_email(to: str, msg_parts: dict[str, str]) -> None:
+    if _brevo_configured():
+        _send_email_brevo(to, msg_parts)
+        return
     host = os.environ["SMTP_HOST"]
     port = int(os.getenv("SMTP_PORT") or "587")
     user = os.getenv("SMTP_USER") or ""
