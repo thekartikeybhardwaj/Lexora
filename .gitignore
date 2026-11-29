@@ -1,0 +1,24 @@
+# Secrets & API Keys (NEVER push these to GitHub)
+.env
+.env.*
+
+# Python cache & compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Lexora heavy/temporary local files
+ocr_images/
+legal_corpus/
+*.pdf
+psp_ocr_output.txt
+
+# VS Code & OS clutter
+.vscode/
+.DS_Store

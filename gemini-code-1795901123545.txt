@@ -1,0 +1,71 @@
+================================================================================
+LEXORA ("JUDICIAL BACKLOG BRAIN") — LEGAL CORPUS STRUCTURE & SCHEMA REFERENCE
+================================================================================
+Root Path: D:\Lexora\legal_corpus\
+Active Corpus Size: 28 PDF files | 4,010 indexed chunks | 768-dim vectors
+Embedding Model: gemini-embedding-001 (output_dimensionality=768)
+Vector Store: Qdrant Cloud (Collection: lexora_legal_corpus)
+
+--------------------------------------------------------------------------------
+1. DIRECTORY TREE (ACTIVE CORPUS)
+--------------------------------------------------------------------------------
+D:\Lexora\legal_corpus\
+├── constitution\
+│   └── Constitution_of_India.pdf                                     (3,311 KB | 628 chunks)
+│
+├── statutes\
+│   ├── BNS_2023.pdf                                                  (1,351 KB | 413 chunks)
+│   ├── BNSS_2023.pdf                                                 (1,986 KB | 745 chunks)
+│   ├── BSA_2023.pdf                                                  (1,190 KB | 192 chunks)
+│   ├── Crosswalk_BNS_IPC.pdf                                           (700 KB |  57 chunks)
+│   ├── Crosswalk_BNSS_CrPC.pdf                                         (659 KB |  55 chunks)
+│   ├── Crosswalk_BSA_IEA.pdf                                           (394 KB |  21 chunks)
+│   └── Limitation_Act_1963.pdf                                         (556 KB |  51 chunks)
+│
+└── precedents\
+    ├── Constitutional\
+    │   ├── Balram_Singh_v_Union_of_India_2024.pdf                      (237 KB |   8 chunks)
+    │   ├── I_C_Golaknath_v_State_Of_Punjab_1967.PDF                    (711 KB | 346 chunks)
+    │   ├── I_R_Coelho_Dead_v_State_Of_Tamil_Nadu_2007.PDF              (385 KB |  87 chunks)
+    │   ├── In_Re_Section_6A_Of_The_Citizenship_Act_v_Item_No_1501_Court_No_1_Section_Pil_2024.PDF (276 KB | 13 chunks)
+    │   ├── Joseph_Shine_v_Union_Of_India_2018.PDF                      (616 KB | 230 chunks)
+    │   ├── Maneka_Gandhi_v_Union_of_India_1978.pdf                     (605 KB | 352 chunks)
+    │   ├── Minerva_Mills_Ltd_v_Union_Of_India_Uoi_1980.PDF             (489 KB | 204 chunks)
+    │   ├── Sita_Soren_v_Union_Of_India_2024.PDF                        (494 KB | 163 chunks)
+    │   ├── Sukanya_Shantha_v_Union_Of_India_2024.PDF                   (523 KB | 183 chunks)
+    │   └── The_State_Of_Madras_vs_Srimathi_Champakam_Dorairajanandthe_1951.PDF (253 KB | 14 chunks)
+    │
+    └── Criminal\
+        ├── Arnesh_Kumar_v_State_Of_Bihar_2014.PDF                      (256 KB |  14 chunks)
+        ├── Kali_Ram_v_State_Of_Himachal_Pradesh_1973.PDF               (275 KB |  32 chunks)
+        ├── Machhi_Singh_v_State_Of_Punjab_1983.PDF                     (290 KB |  41 chunks)
+        ├── Mithu_v_State_Of_Punjab_1983.PDF                            (290 KB |  41 chunks)
+        ├── Sanjay_Chandra_v_Cbi_2011.PDF                               (299 KB |  43 chunks)
+        ├── Satender_Kumar_Antil_v_Central_Bureau_Of_Investigation_2022.PDF (239 KB | 2 chunks)
+        ├── Siddharth_v_The_State_Of_Uttar_Pradesh_2021.PDF             (250 KB |   9 chunks)
+        ├── State_Of_Haryana_And_Ors_v_Ch_Bhajan_Lal_1990.PDF           (256 KB |  16 chunks)
+        ├── The_State_Of_Punjab_v_Gurmit_Singh_1996.PDF                 (277 KB |  37 chunks)
+        └── Virsa_Singh_v_The_State_Of_Punjab_1958.PDF                  (253 KB |  13 chunks)
+
+--------------------------------------------------------------------------------
+2. FOLDER & DOMAIN EXPLANATION
+--------------------------------------------------------------------------------
+A. constitution\ (1 file, 628 chunks)
+   - Contains the official Constitution of India PDF.
+   - Parsed by Article and Schedule (front-matter/TOC and appendices skipped).
+   - Indexed with corpus="constitution", act_code="CONST".
+   - Citation ID format: CONST-PREAMBLE, CONST-ART-<num> (e.g., CONST-ART-21), CONST-SCH-<num>.
+
+B. statutes\ (7 files, 1,534 chunks)
+   - Core New Criminal Laws (2023):
+     * BNS_2023.pdf (Bharatiya Nyaya Sanhita, 2023 — replaces IPC)
+     * BNSS_2023.pdf (Bharatiya Nagarik Suraksha Sanhita, 2023 — replaces CrPC)
+     * BSA_2023.pdf (Bharatiya Sakshya Adhiniyam, 2023 — replaces Indian Evidence Act)
+     * Parsed section-by-section; indexed with corpus="statute" and act_code in
+       {"BNS", "BNSS", "BSA"}.
+     * Citation ID format: <ACT_CODE>-<SECTION> (e.g., BNS-103, BNSS-483, BSA-63).
+   - Limitation & Procedure:
+     * Limitation_Act_1963.pdf — governs limitation periods and condonation of delay.
+     * Indexed with corpus="procedure" (and corpora=["statute", "procedure"]),
+       act_code="LIMITATION".
+     * Citation ID
